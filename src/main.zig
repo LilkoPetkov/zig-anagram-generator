@@ -32,11 +32,22 @@ pub fn main() !void {
 
     const first_name_length = prng.random().intRangeLessThanBiased(usize, 3, arr.items.len - 3);
 
-    var first_last_names: [2]std.ArrayList(u8) = try shuffle(allocator, &arr, first_name_length, &prng);
-    defer first_last_names[0].deinit(allocator);
-    defer first_last_names[1].deinit(allocator);
+    var names: [2]std.ArrayList(u8) = try shuffle(allocator, &arr, first_name_length, &prng);
 
-    print("{s} {s}", .{ first_last_names[0].items, first_last_names[1].items });
+    const first_name = names[0].items;
+    const last_name = names[1].items;
+
+    defer names[0].deinit(allocator);
+    defer names[1].deinit(allocator);
+
+    const stdout_buf: []u8 = try allocator.alloc(u8, first_name.len + last_name.len + 1);
+    defer allocator.free(stdout_buf);
+
+    var writer = std.fs.File.stdout().writer(stdout_buf);
+    var stdout = &writer.interface;
+
+    try stdout.print("{s} {s}", .{ first_name, last_name });
+    try stdout.flush();
 }
 
 pub fn parse_args(allocator: Allocator) ![][:0]u8 {
